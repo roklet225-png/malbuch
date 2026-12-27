@@ -15,21 +15,28 @@
 </main>
 <div id="editor" hidden>
   <canvas id="view"></canvas>
-  <div class="bar" id="top">
-    <button id="back" data-i="back" aria-label="Zur Galerie"></button><b id="title"></b><span id="saved" aria-live="polite"></span><i></i>
-    <button id="undo" data-i="undo" aria-label="Rückgängig"></button><button id="redo" data-i="redo" aria-label="Wiederholen"></button>
-    <button id="inside" data-i="inside" aria-pressed="true"><span>In den Linien</span></button>
-    <button id="pen" data-i="pen" aria-pressed="false"><span>Nur Pencil</span></button>
-    <button id="fit" data-i="fit" aria-label="Ganzes Bild zeigen"></button><button id="more" data-i="more" aria-label="Export und mehr"></button>
+  <div class="corner" id="tl"><button id="back" data-i="close" aria-label="Zur Galerie"></button><button id="setGo" data-i="sliders" aria-label="Einstellungen"></button></div>
+  <div class="corner" id="tr"><span class="pill"><button id="undo" data-i="undo" aria-label="Rückgängig"></button><button id="redo" data-i="redo" aria-label="Wiederholen"></button></span><button id="more" data-i="dots" aria-label="Export und mehr"></button></div>
+  <div id="side" role="toolbar" aria-label="Werkzeug">
+    <div class="sl v" id="size" aria-label="Größe"></div><div class="sl v" id="op" aria-label="Deckkraft"></div>
+    <button id="brushGo" data-i="brush" aria-label="Pinsel"></button><button id="fillGo" data-t="fill" data-i="bucket" aria-label="Füllen"></button><button id="eraseGo" data-t="eraser" data-i="eraser" aria-label="Radierer"></button>
   </div>
-  <div class="menu" id="menu" hidden><button id="exPng">Als Bild speichern</button><button id="exLines">Nur Linien speichern</button><button id="ptGo">Stift testen</button><button id="clear">Alles löschen</button></div>
   <div id="dock">
-    <div class="tools" id="tools" role="radiogroup" aria-label="Werkzeug"></div>
-    <div class="sets"><label>Größe <output id="sizeO"></output><input type="range" id="size" min="0" max="100"></label><label>Deckkraft <output id="opO"></output><input type="range" id="op" min="5" max="100"></label>
-      <div id="fillModes" hidden><button data-f="solid" aria-pressed="true">Einfarbig</button><button data-f="linear" aria-pressed="false">Verlauf</button><button data-f="radial" aria-pressed="false">Kreisverlauf</button></div></div>
-    <div class="colors"><button id="cur" aria-label="Eigene Farbe mischen"></button><button id="palPrev" data-i="prev" aria-label="Vorige Palette"></button><div id="pal"><small id="palName"></small><div id="sw"></div></div><button id="palNext" data-i="next" aria-label="Nächste Palette"></button></div>
+    <div class="dl"><button id="pickGo" data-t="pick" data-i="dropper" aria-label="Farbe aus dem Bild aufnehmen"></button><button id="palGo" data-i="palette" aria-label="Farbpaletten"></button></div>
+    <div class="dm"><div class="sl" id="shade" aria-label="Heller oder dunkler"></div><div class="strip"><button id="palPrev" data-i="prev" aria-label="Vorige Palette"></button><div id="sw" role="radiogroup" aria-label="Farben"></div><button id="palNext" data-i="next" aria-label="Nächste Palette"></button></div></div>
+    <div class="dr"><button id="cur" aria-label="Farbrad"><i></i></button></div>
   </div>
-  <div class="menu" id="mixer" hidden><canvas id="sv" width="260" height="180" aria-label="Sättigung und Helligkeit"></canvas><input type="range" id="hue" min="0" max="360" aria-label="Farbton"><label class="hex">Hex <input id="hex" maxlength="7" autocomplete="off" spellcheck="false"></label><small>Zuletzt benutzt</small><div id="recent"></div></div>
+  <div class="menu" id="menu" hidden><div class="mh"><b id="title"></b><span id="saved" aria-live="polite"></span></div><button id="exPng">Als Bild speichern</button><button id="exLines">Nur Linien speichern</button><button id="fit">Ganzes Bild zeigen</button><button id="clear">Alles löschen</button></div>
+  <div class="menu" id="sets" hidden><b>Einstellungen</b>
+    <button class="sw" id="inside" role="switch"><span>In den Linien bleiben<small>Der Strich endet an der Linie</small></span><i></i></button>
+    <button class="sw" id="pen" role="switch"><span>Nur Apple Pencil malt<small>Finger verschieben das Bild</small></span><i></i></button>
+    <button class="sw" id="lefty" role="switch"><span>Werkzeuge rechts<small>Praktisch für Linkshänder</small></span><i></i></button>
+    <button id="ptGo">Stift testen</button></div>
+  <div class="menu lib" id="brushes" hidden><nav id="bcats" aria-label="Pinselarten"></nav><div class="lb"><b id="bname"></b><div id="blist"></div></div></div>
+  <div class="menu lib one" id="fills" hidden><div class="lb"><b>Füllungen</b><div id="flist"></div></div></div>
+  <div class="menu" id="pals" hidden><div id="pbody"></div><nav id="ptabs"><button data-p="pal" data-i="palette">Paletten</button><button data-p="my" data-i="heart">Meine Farben</button><button data-p="line" data-i="ring">Linienfarbe</button></nav></div>
+  <div class="menu" id="mixer" hidden><canvas id="wheel" width="480" height="480" aria-label="Farbrad"></canvas><div><small id="recL">Zuletzt benutzt</small><div class="dots" id="recent"></div><label class="hex"># <input id="hex" maxlength="7" autocomplete="off" spellcheck="false" aria-label="Farbcode"></label><button id="myAdd">Farbe merken</button></div></div>
+  <div id="tipv" hidden></div>
   <div id="cursor" hidden></div>
 </div>
 <dialog id="pt"><h2>Stift testen</h2><p>Mal hier: erst leicht, dann fest, dann mit flach gehaltenem Stift.</p><canvas id="ptC" width="792" height="440"></canvas><ul id="ptL"></ul><p class="row"><button id="ptNo" class="cta">Fertig</button></p></dialog>
