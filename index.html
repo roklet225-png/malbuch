@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Mein Malbuch</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#ffc629">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Malbuch">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css"></head><body>
+<main id="gallery">
+  <header class="hero"><div><h1>Mein Malbuch</h1><p id="heroText">Such dir ein Motiv aus und leg los. Mit dem Apple Pencil reagieren die Stifte auf Druck und Neigung.</p>
+    <p class="row"><button id="heroGo" class="cta">Losmalen</button></p></div><canvas id="heroArt" aria-label="Bunt ausgemaltes Mandala" role="img"></canvas></header>
+  <section id="mine" hidden><h2>Deine Bilder</h2><div class="grid" id="works"></div></section>
+  <section><div class="row spread"><h2>Motive</h2><nav class="chips" id="cats"></nav></div>
+    <div class="grid" id="motifs"></div></section>
+  <footer><p id="cloudNote">Bilder werden auf diesem Gerät gespeichert.</p><p class="row"><button id="bakOut">Alle Bilder sichern</button><button id="bakIn">Sicherung laden</button></p></footer>
+</main>
+<div id="editor" hidden>
+  <canvas id="view"></canvas>
+  <div class="bar" id="top">
+    <button id="back" data-i="back" aria-label="Zur Galerie"></button><b id="title"></b><span id="saved" aria-live="polite"></span><i></i>
+    <button id="undo" data-i="undo" aria-label="Rückgängig"></button><button id="redo" data-i="redo" aria-label="Wiederholen"></button>
+    <button id="inside" data-i="inside" aria-pressed="true"><span>In den Linien</span></button>
+    <button id="pen" data-i="pen" aria-pressed="false"><span>Nur Pencil</span></button>
+    <button id="fit" data-i="fit" aria-label="Ganzes Bild zeigen"></button><button id="more" data-i="more" aria-label="Export und mehr"></button>
+  </div>
+  <div class="menu" id="menu" hidden><button id="exPng">Als Bild speichern</button><button id="exLines">Nur Linien speichern</button><button id="ptGo">Stift testen</button><button id="clear">Alles löschen</button></div>
+  <div id="dock">
+    <div class="tools" id="tools" role="radiogroup" aria-label="Werkzeug"></div>
+    <div class="sets"><label>Größe <output id="sizeO"></output><input type="range" id="size" min="0" max="100"></label><label>Deckkraft <output id="opO"></output><input type="range" id="op" min="5" max="100"></label>
+      <div id="fillModes" hidden><button data-f="solid" aria-pressed="true">Einfarbig</button><button data-f="linear" aria-pressed="false">Verlauf</button><button data-f="radial" aria-pressed="false">Kreisverlauf</button></div></div>
+    <div class="colors"><button id="cur" aria-label="Eigene Farbe mischen"></button><button id="palPrev" data-i="prev" aria-label="Vorige Palette"></button><div id="pal"><small id="palName"></small><div id="sw"></div></div><button id="palNext" data-i="next" aria-label="Nächste Palette"></button></div>
+  </div>
+  <div class="menu" id="mixer" hidden><canvas id="sv" width="260" height="180" aria-label="Sättigung und Helligkeit"></canvas><input type="range" id="hue" min="0" max="360" aria-label="Farbton"><label class="hex">Hex <input id="hex" maxlength="7" autocomplete="off" spellcheck="false"></label><small>Zuletzt benutzt</small><div id="recent"></div></div>
+  <div id="cursor" hidden></div>
+</div>
+<dialog id="pt"><h2>Stift testen</h2><p>Mal hier: erst leicht, dann fest, dann mit flach gehaltenem Stift.</p><canvas id="ptC" width="792" height="440"></canvas><ul id="ptL"></ul><p class="row"><button id="ptNo" class="cta">Fertig</button></p></dialog>
+<dialog id="imp"><h2>Eigenes Bild</h2><canvas id="impPrev" width="384" height="512"></canvas>
+  <div class="seg"><button data-m="line" aria-pressed="false">Strichzeichnung</button><button data-m="photo" aria-pressed="true">Foto</button></div>
+  <label>Linien <input type="range" id="impDet" min="0" max="100" value="50"></label>
+  <p class="row"><button id="impNo">Abbrechen</button><button id="impYes" class="cta">Ausmalen</button></p></dialog>
+<dialog id="rdy"><h2>Datei ist bereit</h2><p>Tippe auf „Weiter“ und wähle, wo sie gespeichert werden soll.</p><p class="row"><button id="rdyNo">Abbrechen</button><button id="rdyYes" class="cta">Weiter</button></p></dialog>
+<input type="file" id="file" accept="image/*" hidden><input type="file" id="bakFile" accept=".json,application/json" hidden>
+<div id="toast" role="status" hidden></div>
+<script src="art.js"></script><script src="art2.js"></script><script src="art3.js"></script><script src="app.js"></script><script src="pwa.js"></script></body></html>
