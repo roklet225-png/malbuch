@@ -123,7 +123,7 @@ function commit(k) {
   const [x, y, X, Y] = k.box, w = X - x, h = Y - y; cx.stroke.clearRect(0, 0, W, H); if (w <= 0 || h <= 0) return;
   push({ x, y, im: cx.base.getImageData(x, y, w, h) }); cx.base.clearRect(x, y, w, h); cx.base.drawImage(cv.paint, x, y, w, h, x, y, w, h); changed();
 }
-function cancel(k) { if (k.pick || k.wait) return; cx.stroke.clearRect(0, 0, W, H); cx.paint.clearRect(0, 0, W, H); cx.paint.drawImage(cv.base, 0, 0); redraw(); }
+function cancel(k) { holdOff(); if (k.pick || k.wait) return; cx.stroke.clearRect(0, 0, W, H); cx.paint.clearRect(0, 0, W, H); cx.paint.drawImage(cv.base, 0, 0); redraw(); }
 function push(u) { undoS.push(u); bytes += u.im.data.length; redoS.forEach(r => bytes -= r.im.data.length); redoS = []; while (undoS.length > 1 && (bytes > 140e6 || undoS.length > 80)) bytes -= undoS.shift().im.data.length; hist(); }
 function swap(from, to) { if (stroke || !from.length) return; const u = from.pop(), w = u.im.width, h = u.im.height, old = cx.paint.getImageData(u.x, u.y, w, h); for (const n of ['paint', 'base']) cx[n].putImageData(u.im, u.x, u.y); to.push({ x: u.x, y: u.y, im: old }); hist(); changed(); redraw(); }
 const undo = () => swap(undoS, redoS), redo = () => swap(redoS, undoS), hist = () => { $('undo').disabled = !undoS.length; $('redo').disabled = !redoS.length; };
@@ -166,12 +166,25 @@ function begin(q) {
 function extend(q) { const k = stroke; if (!k) return; if (k.wait) { stroke = null; begin(q); return; } if (k.pick) return pick(q); if (k.t.id === 'fill') { if (grad()) k.b = q; return; } if (Math.hypot(q.x - k.last.x, q.y - k.last.y) < .7) return; const m = mid(k.last, q); curve(k, k.m, k.last, m); k.m = m; k.last = q; }
 function frame() { const k = stroke; if (!k || k.pick || k.wait) return; if (k.t.id === 'fill') { if (k.b) fillPaint(k, k.b); } else if (k.dirty[2]) flush(k); }
 const grad = () => S.fill === 'linear' || S.fill === 'radial';
-function end() { const k = stroke; stroke = null; if (k?.pick) { S.tool = S.last || S.brush; keep(); ui(); } if (!k || k.pick || k.wait) return; if (k.t.id !== 'fill') { curve(k, k.m, k.last, k.last); if (k.dirty[2]) flush(k); } if (!k.t.erase && !k.t.color && !k.t.smudge) remember(S.color); commit(k); }
+function end() { holdOff(); const k = stroke; stroke = null; if (k?.pick) { S.tool = S.last || S.brush; keep(); ui(); } if (!k || k.pick || k.wait) return; if (k.t.id !== 'fill') { curve(k, k.m, k.last, k.last); if (k.dirty[2]) flush(k); } if (!k.t.erase && !k.t.color && !k.t.smudge) remember(S.color); commit(k); }
 function fillPaint(k, q) { const c = cx.stroke, r = k.mask.r, a = k.a, drag = Math.hypot(q.x - a.x, q.y - a.y) > 12; let f = S.color;
   if (S.fill === 'linear') f = drag ? c.createLinearGradient(a.x, a.y, q.x, q.y) : c.createLinearGradient(0, r.y0, 0, r.y1);
   if (S.fill === 'radial') f = c.createRadialGradient(a.x, a.y, 0, a.x, a.y, drag ? Math.hypot(q.x - a.x, q.y - a.y) : Math.max(r.x1 - r.x0, r.y1 - r.y0) * .6);
   if (grad()) { f.addColorStop(0, S.color); f.addColorStop(1, S.color2); } c.clearRect(r.x0, r.y0, r.x1 - r.x0 + 1, r.y1 - r.y0 + 1); c.fillStyle = f; c.fillRect(r.x0, r.y0, r.x1 - r.x0 + 1, r.y1 - r.y0 + 1); compose(k, r.x0, r.y0, r.x1 + 1, r.y1 + 1); }
 function pick(q) { if (q.x < 0 || q.y < 0 || q.x >= W || q.y >= H) return; const d = cx.paint.getImageData(q.x | 0, q.y | 0, 1, 1).data, a = d[3] / 255; setColor(hexOf([0, 1, 2].map(i => d[i] * a + 255 * (1 - a)))); }
+
+// Stift 3 Sekunden still halten: Farbe unter der Spitze übernehmen, der begonnene Strich verschwindet wieder
+const HOLD = 3000; let hold = null; const holdOff = () => { if (!hold) return; clearTimeout(hold.a); clearTimeout(hold.b); hold = null; $('hold').hidden = true; };
+function colorUnder(q, id) { // häufigste Farbe rund um die Spitze, nur aus derselben Fläche und ohne den gerade begonnenen Strich
+  const n = 13, x0 = clamp(Math.round(q.x) - 6, 0, W - n), y0 = clamp(Math.round(q.y) - 6, 0, H - n), d = cx.base.getImageData(x0, y0, n, n).data, m = new Map(); let best = null;
+  for (let i = 0; i < n * n; i++) { const a = d[i * 4 + 3]; if (a < 40 || id && lab[(y0 + (i / n | 0)) * W + x0 + i % n] !== id) continue; const v = [0, 1, 2].map(j => d[i * 4 + j] * a / 255 + 255 - a), k = v.map(z => z >> 4).join(); const b = m.get(k) || { n: 0, s: [0, 0, 0] }; b.n++; v.forEach((z, j) => b.s[j] += z); m.set(k, b); if (!best || b.n > best.n) best = b; }
+  return best && hexOf(best.s.map(z => z / best.n));
+}
+function holdOn(e, q) {
+  holdOff(); const k = stroke; if (!k || k.pick || k.wait) return; const col = colorUnder(q, regionAt(q.x, q.y)), me = hold = { x: e.clientX, y: e.clientY };
+  me.a = setTimeout(() => { if (hold !== me || stroke !== k || !col) return; const o = $('hold'); o.style.left = me.x + 'px'; o.style.top = me.y + 'px'; o.style.setProperty('--h', col); o.hidden = false; }, 600);
+  me.b = setTimeout(() => { if (hold !== me) return; holdOff(); if (stroke !== k) return; if (!col) return toast('Hier ist noch keine Farbe.'); cancel(k); stroke = null; setColor(col); toast('Farbe übernommen.'); }, HOLD);
+}
 
 // ---------- Ansicht und Gesten ----------
 const view = $('view'), vx = view.getContext('2d'); let T = { x: 0, y: 0, s: 1, r: 0 }, need = false, dpr = 1;
@@ -195,15 +208,16 @@ view.addEventListener('pointerdown', e => {
   if (e.pointerType === 'pen') { if (!S.penSeen) { S.penSeen = S.penOnly = true; keep(); ui(); toast('Apple Pencil erkannt: Finger verschieben jetzt das Bild.'); } const palm = gest && tap ? { t: tap.t, T: gest.T } : null; P.clear(); gest = tap = null; if (stroke) { if (penDown) end(); else cancel(stroke); }
     // Hat der Handballen das Bild kurz vor dem Stift verschoben, zurück zur alten Ansicht
     if (palm && e.timeStamp - palm.t < 600) { T = palm.T; redraw(); } 
-    penDown = true; penT = performance.now(); drawer = e.pointerId; stroke = null; begin(sample(e)); return; }
+    penDown = true; penT = performance.now(); drawer = e.pointerId; stroke = null; const q = sample(e); begin(q); holdOn(e, q); return; }
   if (e.pointerType === 'touch' && isPalm(e)) return;
   P.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (P.size === 1) tap = { t: e.timeStamp, n: 1, m: 0 }; else if (tap) tap.n = Math.max(tap.n, P.size);
-  if (P.size === 1 && !S.penOnly && !e.button) { drawer = e.pointerId; begin(sample(e)); }
+  if (P.size === 1 && !S.penOnly && !e.button) { drawer = e.pointerId; const q = sample(e); begin(q); holdOn(e, q); }
   else { if (stroke) { cancel(stroke); stroke = null; } drawer = null; gest = { ...two(), T: { ...T } }; }
 });
 view.addEventListener('pointermove', e => {
   if (e.pointerType === 'mouse' || e.pointerType === 'pen') hover(e);
+  if (hold && e.pointerId === drawer && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 8) holdOff();
   if (e.pointerId === drawer && stroke) { for (const q of [...(e.getCoalescedEvents?.() || []), e]) extend(sample(q)); const o = P.get(e.pointerId); if (o) { o.x = e.clientX; o.y = e.clientY; } redraw(); return; }
   const o = P.get(e.pointerId); if (!o) return; if (tap) tap.m += Math.hypot(e.clientX - o.x, e.clientY - o.y); o.x = e.clientX; o.y = e.clientY; if (!gest) return;
   const g = two(), G = gest.T, z = P.size > 1 ? clamp(G.s * g.d / gest.d, .1, 10) / G.s : 1; let da = P.size > 1 ? g.a - gest.a : 0, r = G.r + da; if (Math.abs(Math.atan2(Math.sin(r), Math.cos(r))) < .09) { r = 0; da = -G.r; }
